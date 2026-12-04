@@ -11,6 +11,11 @@ const viewMeta = {
     "Bestandskunden, Interessenten, Kaltakquise und Altkunden zentral verwalten",
     "Kundenstamm und Historie",
   ],
+  radius: [
+    "Umkreissuche",
+    "Kunden in der Nähe einer Postleitzahl finden",
+    "Kundenbesuche vorbereiten",
+  ],
   appointments: [
     "Termine",
     "Besuche planen, vorbereiten und direkt navigieren",
@@ -59,12 +64,16 @@ function showView(name) {
     return;
   }
 
+  if (name !== "radius") unmountRadiusMap();
+  $("#radiusReturn").hidden = true;
+
   const [title, sub, hint] = viewMeta[name];
   $("#pageTitle").textContent = title;
   $("#pageSubtitle").textContent = sub;
   $("#locationLabel").textContent = title;
   $("#locationHint").textContent = hint;
   $("#sidebar").classList.remove("open");
+  if (name === "radius") openRadiusSearch();
   if (name === "history" && typeof renderGlobalHistory === "function") renderGlobalHistory();
   if (name === "admin" && typeof renderAdmin === "function") renderAdmin();
   if (name === "export" && typeof renderExportView === "function") renderExportView();

@@ -77,7 +77,11 @@ function renderCustomers() {
     (customer) => customer.id === currentCustomerId,
   );
 
-  if (currentCustomerId && selectedCustomerIsVisible) {
+  const selectedFromRadius =
+    !$("#radiusReturn").hidden &&
+    data.customers.some((customer) => customer.id === currentCustomerId && customer.archived !== true);
+
+  if (currentCustomerId && (selectedCustomerIsVisible || selectedFromRadius)) {
     renderCustomerDetail(currentCustomerId);
   } else {
     currentCustomerId = null;
@@ -377,7 +381,7 @@ function renderCustomerDetail(id) {
           </span>
 
           <span class="status-pill">
-            ${customer.pipeline.replace(/^\d+ /, "")}
+            ${String(customer.pipeline || "–").replace(/^\d+ /, "")}
           </span>
         </div>
 
@@ -544,7 +548,7 @@ function renderCustomerDetail(id) {
 
         <div class="tag-row">
           ${
-            customer.trades.length
+            Array.isArray(customer.trades) && customer.trades.length
               ? customer.trades
                   .map((trade) => `<span class="tag">${trade}</span>`)
                   .join("")

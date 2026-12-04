@@ -28,6 +28,7 @@ const loadingOverlay = document.querySelector("#loadingOverlay");
 const connectionStatus = document.querySelector("#connectionStatus");
 
 let authStateResolved = false;
+let activeAuthUid = null;
 
 function setLoginBusy(isBusy) {
   loginButton.disabled = isBusy;
@@ -136,6 +137,7 @@ async function showAuthenticatedApp(user) {
 }
 
 function showLogin() {
+  window.dispatchEvent(new Event("crm-auth-cleared"));
   appShell.classList.add("auth-hidden");
   loginScreen.classList.remove("auth-hidden");
 
@@ -248,6 +250,14 @@ updateConnectionStatus();
 
 onAuthStateChanged(crmAuth, (user) => {
   authStateResolved = true;
+
+  // Clear the in-memory CRM snapshot when the authenticated account changes.
+  if (activeAuthUid && activeAuthUid !== (user?.uid ?? null)) {
+    showLogin();
+    window.location.reload();
+    return;
+  }
+  activeAuthUid = user?.uid ?? null;
 
   if (user) {
     clearLoginMessage();

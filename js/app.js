@@ -11,18 +11,20 @@ function renderAll() {
 }
 
 function initializeCRM() {
-  if (crmInitialized) {
-    return;
-  }
-
-  crmInitialized = true;
-
   if (window.crmCurrentUserProfile) {
     setCurrentUserProfile(window.crmCurrentUserProfile);
   }
   applyRoleToUi();
+  radiusSessionReady = true;
+  if (crmInitialized) {
+    if ($("#view-radius").classList.contains("active")) openRadiusSearch();
+    return;
+  }
+  crmInitialized = true;
+
   fillOwnerSelects();
   bindEvents();
+  bindRadiusSearch();
   bindDuplicateEvents();
   bindHistoryEvents();
   initializeGlobalHistory();

@@ -56,6 +56,7 @@ function bindCustomerEvents() {
       return;
     }
 
+    $("#radiusReturn").hidden = true;
     currentCustomerId = row.dataset.id;
     renderCustomerDetail(currentCustomerId);
   };
