@@ -7,9 +7,10 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <meta name="theme-color" content="#12354a" />
-    <title>TP Vertriebscockpit</title>
+    <title>TP Vertriebscockpit V2.15.0</title>
     <link rel="icon" href="favicon.ico">
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="radius-search.css" />
   </head>
 
   <body>
@@ -105,6 +106,9 @@
           <button class="nav-button" data-view="customers">
             <span>◉</span> Kunden
           </button>
+          <button class="nav-button" data-view="radius">
+            <span>◎</span> Umkreissuche
+          </button>
           <button class="nav-button" data-view="appointments">
             <span>□</span> Termine
           </button>
@@ -136,7 +140,7 @@
           <strong id="locationLabel">Dashboard</strong>
           <span id="locationHint">Vertriebsaktivitäten im Überblick</span>
         </div>
-        <div class="sidebar-footer">Zentrale CRM-Datenbank · Firestore</div>
+        <div class="sidebar-footer">Zentrale CRM-Datenbank · Firestore · V2.15.0</div>
       </aside>
 
       <main class="main-content">
@@ -257,6 +261,7 @@
         </section>
 
         <section class="view" id="view-customers">
+          <button type="button" class="secondary-button radius-return" id="radiusReturn" hidden>← Zurück zur Umkreissuche</button>
           <div class="toolbar card">
             <div class="segmented" id="customerTypeFilter">
               <button class="active" data-value="all">Alle</button
@@ -316,6 +321,117 @@
                 </p>
               </div>
             </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-radius">
+          <div class="card radius-panel">
+            <h2>Ausgangspunkt und Filter</h2>
+            <p class="radius-note">Ungefähre Luftlinienentfernungen zwischen PLZ-Mittelpunkten. Fahrstrecken und genaue Adresspositionen können abweichen.</p>
+            <form id="radiusForm" novalidate>
+              <div class="radius-fields">
+                <label>Ausgangspunkt
+                  <select id="radiusOriginMode">
+                    <option value="zip">Postleitzahl</option>
+                    <option value="customer">Vorhandener Kunde</option>
+                  </select>
+                </label>
+                <div id="radiusZipFields">
+                  <label>Deutsche Postleitzahl
+                    <input id="radiusZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="radiusOriginInfo" />
+                  </label>
+                </div>
+                <div id="radiusCustomerFields" hidden>
+                  <label>Kunde suchen
+                    <input id="radiusCustomerQuery" type="search" placeholder="Name, Kundennummer, PLZ oder Ort" />
+                  </label>
+                  <label>Kunde auswählen
+                    <select id="radiusCustomer" aria-describedby="radiusOriginInfo"></select>
+                  </label>
+                </div>
+              </div>
+              <p id="radiusOriginInfo" class="radius-note" aria-live="polite"></p>
+              <div class="radius-fields">
+                <label>Suchradius in km
+                  <input id="radiusKm" type="text" inputmode="decimal" value="20" />
+                </label>
+                <div class="radius-quick" role="group" aria-label="Suchradius schnell auswählen">
+                  <button type="button" class="secondary-button" data-radius-km="5">5 km</button>
+                  <button type="button" class="secondary-button" data-radius-km="10">10 km</button>
+                  <button type="button" class="secondary-button" data-radius-km="20">20 km</button>
+                  <button type="button" class="secondary-button" data-radius-km="30">30 km</button>
+                  <button type="button" class="secondary-button" data-radius-km="50">50 km</button>
+                  <button type="button" class="secondary-button" data-radius-km="100">100 km</button>
+                </div>
+                <label>Kundengruppe
+                  <select id="radiusGroup"></select>
+                </label>
+                <label id="radiusOwnerField" hidden>Vertriebsmitarbeiter
+                  <select id="radiusOwner"></select>
+                </label>
+              </div>
+              <fieldset class="radius-status">
+                <legend>Kundenstatus</legend>
+                <label><input type="checkbox" name="radiusType" value="Bestandskunde" checked /> Bestandskunden</label>
+                <label><input type="checkbox" name="radiusType" value="Altkunde" checked /> Altkunden</label>
+                <label><input type="checkbox" name="radiusType" value="Interessent" checked /> Interessenten</label>
+                <label><input type="checkbox" name="radiusType" value="Kaltakquise" checked /> Kaltakquise</label>
+              </fieldset>
+              <div class="radius-controls">
+                <button type="submit" class="primary-button">Umkreis suchen</button>
+                <span id="radiusStatus" role="status"></span>
+              </div>
+            </form>
+          </div>
+          <div class="card radius-panel" id="radiusMapPanel" hidden>
+            <h2>Karte</h2>
+            <p class="radius-note">Kartenkacheln von OpenStreetMap. Beim Laden erhält der Dienst Ihre IP-Adresse und die angezeigten Kartenbereiche.</p>
+            <p id="radiusMapStatus" class="radius-note" role="status"></p>
+            <div id="radiusMap" aria-label="Interaktive Karte der Suchergebnisse"></div>
+            <div class="radius-legend" aria-label="Kartenlegende">
+              <span><i class="radius-swatch radius-origin"></i>Ausgangspunkt</span>
+              <span><i class="radius-swatch radius-existing"></i>Bestandskunde</span>
+              <span><i class="radius-swatch radius-former"></i>Altkunde</span>
+              <span><i class="radius-swatch radius-lead"></i>Interessent</span>
+              <span><i class="radius-swatch radius-cold"></i>Kaltakquise</span>
+              <span><i class="radius-swatch radius-mixed"></i>Mehrere Status am selben Punkt</span>
+            </div>
+          </div>
+          <div class="card radius-panel" id="radiusResults" hidden>
+            <div class="radius-controls radius-results-header">
+              <h2 id="radiusCount" aria-live="polite"></h2>
+              <label>Sortierung
+                <select id="radiusSort">
+                  <option value="distance">Entfernung aufsteigend</option>
+                  <option value="distance-desc">Entfernung absteigend</option>
+                  <option value="name">Kundenname A–Z</option>
+                  <option value="name-desc">Kundenname Z–A</option>
+                  <option value="revenue">Umsatz absteigend</option>
+                  <option value="revenue-asc">Umsatz aufsteigend</option>
+                </select>
+              </label>
+              <button type="button" class="secondary-button" id="radiusExport">CSV herunterladen</button>
+            </div>
+            <p id="radiusSkipped" class="radius-note"></p>
+            <div class="radius-table-wrap" tabindex="0" aria-label="Suchergebnisse, horizontal scrollbar">
+              <table class="radius-table" aria-label="Suchergebnisse">
+                <thead><tr>
+                  <th scope="col">Entfernung (km)</th><th scope="col">Kundennummer</th>
+                  <th scope="col">Kundenname</th><th scope="col">Kundenstatus</th>
+                  <th scope="col">Kundengruppe</th><th scope="col">Straße</th>
+                  <th scope="col">PLZ</th><th scope="col">Ort</th>
+                  <th scope="col">Umsatz</th><th scope="col">Umsatzstand</th>
+                  <th scope="col">Vertriebsmitarbeiter</th><th scope="col">Offene Wiedervorlagen</th>
+                  <th scope="col">Aktionen</th>
+                </tr></thead>
+                <tbody id="radiusRows"></tbody>
+              </table>
+            </div>
+            <div class="radius-controls radius-paging" id="radiusPaging" hidden>
+              <button type="button" id="radiusPrevious" class="secondary-button">Zurück</button>
+              <span id="radiusPage" aria-live="polite"></span>
+              <button type="button" id="radiusNext" class="secondary-button">Weiter</button>
+            </div>
           </div>
         </section>
 
@@ -1129,6 +1245,8 @@
     <script src="js/revenue.js"></script>
     <script src="js/canvas.js"></script>
     <script src="js/events.js"></script>
+    <script src="js/radius-search.js"></script>
+    <script src="js/radius-map.js"></script>
     <script src="js/app.js"></script>
 
     <script type="module" src="js/photo-storage.js"></script>
